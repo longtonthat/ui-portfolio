@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Annotation Demo</title>
+
+    <!-- jQuery -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+    <!-- Fabric.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .toggle-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .toggle-btn:hover:not(:disabled) {
+            background: #0056b3;
+        }
+
+        .toggle-btn.active {
+            background: #28a745;
+        }
+
+        .toggle-btn:disabled {
+            background: #e9ecef;
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        .image-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .image-holder {
+            position: relative;
+            display: inline-block;
+        }
+
+        .image-holder img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .image-holder .canvas-container {
+            display: block !important;
+            margin: 0 auto !important;
+        }
+
+        .image-holder.annotating .canvas-container {
+            float: none !important;
+            clear: none !important;
+        }
+
+        .floating-toolbar {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            height: 36px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            font-size: 12px;
+        }
+
+        .toolbar-section {
+            display: flex;
+            align-items: center;
+            height: 100%;
+            border-right: 1px solid #e9ecef;
+            background: transparent;
+        }
+
+        .toolbar-section:last-child {
+            border-right: none;
+        }
+
+        .toolbar-label {
+            color: #495057;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 0 8px;
+            background: #e9ecef;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .toolbar-section:first-child .toolbar-label {
+            border-radius: 6px 0 0 6px;
+        }
+
+        .tool-icon {
+            width: 32px;
+            height: 34px;
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 16px;
+        }
+
+        .tool-icon:hover {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .tool-icon.active {
+            background: #007bff;
+            color: white;
+            box-shadow: 0 1px 3px rgba(0, 123, 255, 0.3);
+        }
+
+        .color-swatch {
+            width: 20px;
+            height: 20px;
+            margin: 0 3px;
+            border: 2px solid #dee2e6;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.1);
+            border-color: #adb5bd;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .color-swatch.active {
+            border-color: #007bff;
+            transform: scale(1.15);
+            box-shadow: 0 2px 6px rgba(0, 123, 255, 0.4);
+        }
+
+        .colors-container {
+            padding: 0 8px;
+            display: flex;
+            align-items: center;
+            background: transparent;
+        }
+
+        .delete-btn {
+            width: 32px;
+            height: 34px;
+            background: transparent;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 4px;
+            margin: 2px;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .delete-btn:disabled {
+            color: #adb5bd;
+            cursor: not-allowed;
+            background: transparent;
+        }
+
+        .delete-btn:disabled:hover {
+            background: transparent;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            border-left: 4px solid #007bff;
+        }
+
+        .instructions h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .instructions ul {
+            margin-bottom: 0;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Image Annotation Demo</h1>
+    <p class="description">Click "Enable Annotation Editor" below the image to start drawing annotations.</p>
+
+    <div class="image-container">
+        <div class="image-holder" data-file-id="demo-image">
+            <img src="https://picsum.photos/600/400" alt="Demo Image" crossorigin="anonymous">
+
+            <div class="floating-toolbar" style="display: none;">
+                <div class="toolbar-section">
+                    <div class="toolbar-label">Tool</div>
+                    <button class="tool-icon active" data-tool="select">👆</button>
+                    <button class="tool-icon" data-tool="arrow">→</button>
+                    <button class="tool-icon" data-tool="rectangle">▭</button>
+                    <button class="tool-icon" data-tool="circle">○</button>
+                    <button class="tool-icon" data-tool="line">─</button>
+                </div>
+
+                <div class="toolbar-section">
+                    <div class="toolbar-label">Color</div>
+                    <div class="colors-container">
+                        <div class="color-swatch active" data-color="#e74c3c" style="background-color: #e74c3c;"></div>
+                        <div class="color-swatch" data-color="#f39c12" style="background-color: #f39c12;"></div>
+                        <div class="color-swatch" data-color="#2ecc71" style="background-color: #2ecc71;"></div>
+                        <div class="color-swatch" data-color="#3498db" style="background-color: #3498db;"></div>
+                        <div class="color-swatch" data-color="#9b59b6" style="background-color: #9b59b6;"></div>
+                    </div>
+                </div>
+
+                <button class="delete-btn" disabled>🗑️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="toggleEditor" class="toggle-btn" disabled>Loading...</button>
+    </div>
+
+    <div class="instructions">
+        <h3>How to use:</h3>
+        <ul>
+            <li><strong>Enable Editor:</strong> Click the button above to activate annotation mode</li>
+            <li><strong>Select Tool:</strong> Choose from pointer (select), arrow, rectangle, circle, or line</li>
+            <li><strong>Draw:</strong> Click and drag on the image to create annotations</li>
+            <li><strong>Edit:</strong> Use the pointer tool to select, move, and resize annotations</li>
+            <li><strong>Change Color:</strong> Select a color swatch to change the color of new annotations or selected ones</li>
+            <li><strong>Delete:</strong> Select annotation(s) and click the trash button to remove them</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Initialize empty annotations data that the annotation system expects -->
+<script>
+    window._annotations = [];
+    window.UI = window.UI || {};
+</script>
+
+<!-- Include your annotation system JavaScript here -->
+<!-- Replace this with your actual image-annotation.js file -->
+<script src="image-annotation.js"></script>
+
+<script>
+    // Wait for both jQuery and the annotation system to be ready
+    $(document).ready(function() {
+        waitForAnnotationSystem();
+    });
+
+    function waitForAnnotationSystem() {
+        const toggleBtn = document.getElementById('toggleEditor');
+        const fileId = 'demo-image';
+        let checkCount = 0;
+        const maxChecks = 50; // 5 seconds maximum wait
+
+        const checkInterval = setInterval(function() {
+            checkCount++;
+
+            // Check if annotation system is available
+            if (!window.UI || !window.UI.AnnotationSystem) {
+                if (checkCount >= maxChecks) {
+                    clearInterval(checkInterval);
+                    console.error('Annotation system not available after ' + (maxChecks * 100) + 'ms');
+                    toggleBtn.textContent = 'Error: System Not Loaded';
+                    toggleBtn.disabled = true;
+                }
+                return;
+            }
+
+            // Check if canvas has been created (image replaced with canvas)
+            const canvasElement = document.querySelector('.image-holder[data-file-id="' + fileId + '"] canvas');
+            const canvasContainer = document.querySelector('.image-holder[data-file-id="' + fileId + '"] .canvas-container');
+
+            if (canvasElement && canvasContainer) {
+                clearInterval(checkInterval);
+                console.log('Annotation system loaded and canvas initialized successfully');
+                toggleBtn.textContent = 'Enable Annotation Editor';
+                toggleBtn.disabled = false;
+                initializeDemo();
+            } else if (checkCount >= maxChecks) {
+                clearInterval(checkInterval);
+                console.error('Canvas not initialized after ' + (maxChecks * 100) + 'ms');
+                toggleBtn.textContent = 'Error: Canvas Not Initialized';
+                toggleBtn.disabled = true;
+            }
+        }, 100);
+    }
+
+    function initializeDemo() {
+        const toggleBtn = document.getElementById('toggleEditor');
+
+        let editorEnabled = false;
+
+        toggleBtn.addEventListener('click', function() {
+            const fileId = 'demo-image';
+
+            if (!editorEnabled) {
+                try {
+                    // Enable the annotation editor
+                    window.UI.AnnotationSystem.enableEditor(fileId, { exclusive: true });
+                    toggleBtn.textContent = 'Disable Annotation Editor';
+                    toggleBtn.classList.add('active');
+                    editorEnabled = true;
+                    console.log('Annotation editor enabled');
+                } catch (error) {
+                    console.error('Failed to enable editor:', error);
+                }
+            } else {
+                try {
+                    // Disable the annotation editor
+                    window.UI.AnnotationSystem.disableAllEditors();
+                    toggleBtn.textContent = 'Enable Annotation Editor';
+                    toggleBtn.classList.remove('active');
+                    editorEnabled = false;
+                    console.log('Annotation editor disabled');
+                } catch (error) {
+                    console.error('Failed to disable editor:', error);
+                }
+            }
+        });
+
+        // Listen for editor events
+        document.addEventListener('annotation-editor-disabled', function(e) {
+            console.log('Editor disabled for:', e.detail.fileId);
+            toggleBtn.textContent = 'Enable Annotation Editor';
+            toggleBtn.classList.remove('active');
+            editorEnabled = false;
+        });
+
+        // Optional: Log annotation data changes periodically
+        setInterval(function() {
+            if (window.UI && window.UI.AnnotationSystem) {
+                const data = window.UI.AnnotationSystem.getAnnotationData();
+                if (data.lastUpdated && data.dataMap['demo-image']) {
+                    console.log('Current annotations:', data.dataMap['demo-image']);
+                }
+            }
+        }, 10000); // Check every 10 seconds
+    }
+</script>
+</body>
+</html>
